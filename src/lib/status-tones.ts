@@ -29,7 +29,7 @@ const priorityTones: Record<Priority, StatusTone> = {
 };
 const testTones: Record<TestCase["status"], StatusTone> = {
   Passed: "positive",
-  Failed: "critical",
+  Error: "critical",
   "Not Applicable": "neutral",
   "Not Tested": "neutral",
 };

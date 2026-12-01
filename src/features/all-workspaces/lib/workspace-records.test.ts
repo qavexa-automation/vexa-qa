@@ -140,17 +140,17 @@ describe("Records across workspaces", () => {
   it("records a Test Lab result in its source workspace and preserves the other fields", () => {
     const source = { owner: "q2", label: "Q2", role: "editor", workspace: fixture("Portal") } as const;
     const [record] = workspaceRecords(source, "Test case");
-    const draft = changeRecordStatus(source, record, "Failed");
+    const draft = changeRecordStatus(source, record, "Error");
 
     expect(draft.tests[0]).toEqual({
       ...source.workspace.tests[0],
-      status: "Failed",
+      status: "Error",
       lastRun: expect.any(String),
     });
-    expect(draft.activity[0]).toMatchObject({ kind: "test", text: "TC-001 failed: Portal" });
+    expect(draft.activity[0]).toMatchObject({ kind: "test", text: "TC-001 error: Portal" });
     expect(source.workspace.tests[0].status).toBe("Passed");
-    expect(() => changeRecordStatus({ ...source, owner: "qa" }, record, "Failed")).toThrow(/access/);
-    expect(() => changeRecordStatus({ ...source, role: "developer" }, record, "Failed")).toThrow(/access/);
+    expect(() => changeRecordStatus({ ...source, owner: "qa" }, record, "Error")).toThrow(/access/);
+    expect(() => changeRecordStatus({ ...source, role: "developer" }, record, "Error")).toThrow(/access/);
     expect(() => changeRecordStatus(source, record, "Completed")).toThrow(/valid status/);
   });
 });

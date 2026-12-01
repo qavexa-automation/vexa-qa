@@ -35,7 +35,7 @@ function actualWorkspace(): Workspace {
       issue("q2", "In progress", "Chris", 200, "Critical"),
       issue("q3", "Backlog", "Other Person", 75, "High"),
     ],
-    tests: ["Passed", "Failed", "Not Applicable", "Not Tested"].map((status, index) => ({
+    tests: ["Passed", "Error", "Not Applicable", "Not Tested"].map((status, index) => ({
       id: `t${index}`,
       projectId: "p1",
       title: "Actual project",
@@ -88,7 +88,7 @@ describe("Overview totals across workspaces", () => {
   it("counts records with matching IDs separately and weights pass rate by executed tests", () => {
     const qa = actualWorkspace();
     const q2 = actualWorkspace();
-    q2.tests = q2.tests.filter((test) => test.status !== "Failed");
+    q2.tests = q2.tests.filter((test) => test.status !== "Error");
 
     const totals = overviewTotals([
       { workspace: qa, canViewOverview: true },

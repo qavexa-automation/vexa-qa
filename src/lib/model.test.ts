@@ -25,7 +25,7 @@ function testWorkspace(): Workspace {
       suite: "Fixture module",
       steps: "1. Execute the fixture step.",
       expected: "The fixture result is correct.",
-      status: index === 0 ? "Failed" : index === 9 ? "Not Tested" : "Passed",
+      status: index === 0 ? "Error" : index === 9 ? "Not Tested" : "Passed",
       lastRun: index === 9 ? null : "2026-10-26T08:00:00.000Z",
     })),
   };
@@ -214,7 +214,7 @@ describe("QA workspace rules", () => {
     expect(result.tests.length).toBe(data.tests.length);
     expect(metrics(result).passRate).toBe(100);
     expect(result.tests[0].lastRun).toBeTruthy();
-    expect(data.tests[0].status).toBe("Failed");
+    expect(data.tests[0].status).toBe("Error");
   });
   it("resets a test to Not Tested and excludes it from executed-test metrics", () => {
     const data = testWorkspace();
@@ -225,7 +225,7 @@ describe("QA workspace rules", () => {
     expect(metrics(updated).passRate).toBe(100);
     expect(updated.activity[0].text).toContain("reset to Not Tested");
     expect(runTest(updated, "TC-101", "Not Tested")).toBe(updated);
-    expect(data.tests[0].status).toBe("Failed");
+    expect(data.tests[0].status).toBe("Error");
   });
   it("excludes Not Applicable from pass rate and clears the last execution timestamp", () => {
     const data = testWorkspace();
@@ -262,6 +262,11 @@ describe("QA workspace rules", () => {
     expect(
       parseWorkspace({ ...data, tests: [{ ...data.tests[0], status: "Unknown" }] }),
     ).toBeNull();
+  });
+  it("loads the former Failed test result as Error", () => {
+    const data = testWorkspace();
+    const loaded = parseWorkspace({ ...data, tests: [{ ...data.tests[0], status: "Failed" }] });
+    expect(loaded?.tests[0]).toMatchObject({ status: "Error", lastRun: data.tests[0].lastRun });
   });
   it("loads the former Done status as Completed for quests and modifications", () => {
     const data = testWorkspace();

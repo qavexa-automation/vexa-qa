@@ -8,7 +8,7 @@ import type { Attachment } from "@/features/attachments/types/attachment";
 export const STATUSES = ["Backlog", "In progress", "In review", "Completed"] as const;
 export const PRIORITIES = ["Critical", "High", "Medium", "Low"] as const;
 export const TYPES = ["Bug", "Task", "Story"] as const;
-export const TEST_STATUSES = ["Passed", "Failed", "Not Applicable", "Not Tested"] as const;
+export const TEST_STATUSES = ["Passed", "Error", "Not Applicable", "Not Tested"] as const;
 export const PROJECT_STATUSES = [
   "Not Started",
   "Requirements Gathering",
@@ -180,7 +180,7 @@ function filterByProject<T extends { projectId?: string; title: string }>(
 }
 export function metrics(workspace: Workspace) {
   const done = workspace.issues.filter((i) => i.status === "Completed");
-  const run = workspace.tests.filter((t) => t.status === "Passed" || t.status === "Failed");
+  const run = workspace.tests.filter((t) => t.status === "Passed" || t.status === "Error");
   const passed = run.filter((t) => t.status === "Passed").length;
   return {
     total: workspace.issues.length,
@@ -249,7 +249,7 @@ export function moveIssue(workspace: Workspace, id: string, status: Status): Wor
 }
 export function runTest(workspace: Workspace, id: string, status: TestCase["status"]): Workspace {
   const test = workspace.tests.find((t) => t.id === id);
-  const executed = status === "Passed" || status === "Failed";
+  const executed = status === "Passed" || status === "Error";
   if (!test || (!executed && test.status === status)) return workspace;
   const date = new Date().toISOString();
   return {
@@ -407,6 +407,10 @@ export function parseWorkspace(value: unknown): Workspace | null {
       ? stored.tests.map((test: unknown) => {
           if (test && typeof test === "object" && "status" in test && test.status === "Not run") {
             return { ...test, status: "Not Tested", lastRun: null };
+          }
+          // The failing result was called "Failed" before it became "Error".
+          if (test && typeof test === "object" && "status" in test && test.status === "Failed") {
+            return { ...test, status: "Error" };
           }
           return test;
         })

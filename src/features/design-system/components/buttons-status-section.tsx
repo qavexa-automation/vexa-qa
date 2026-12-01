@@ -22,7 +22,7 @@ const TONE_EXAMPLES: { tone: StatusTone; label: string; domains: string }[] = [
   {
     tone: "critical",
     label: "Failed",
-    domains: "Test failed, critical priority, deployment failed",
+    domains: "Test error, critical priority, deployment failed",
   },
   { tone: "info", label: "In progress", domains: "Issue in progress, medium priority, deploying" },
   { tone: "neutral", label: "Not tested", domains: "Backlog, not tested, not applicable, rolled back" },

@@ -293,7 +293,7 @@ export default function WorkspaceDashboard({
             <div className="dashboard-quality">
               {[
                 ["Passed", summary.passed],
-                ["Failed", summary.failedTests],
+                ["Error", summary.failedTests],
                 ["Not Applicable", summary.notApplicable],
                 ["Not Tested", summary.notTested],
               ].map(([label, count]) => (
@@ -308,7 +308,7 @@ export default function WorkspaceDashboard({
               <p>
                 {summary.run
                   ? `${summary.passRate}% passed among executed tests.`
-                  : "Record a Passed or Failed result to calculate pass rate."}
+                  : "Record a Passed or Error result to calculate pass rate."}
               </p>
               <small>Not Applicable and Not Tested are excluded.</small>
             </div>

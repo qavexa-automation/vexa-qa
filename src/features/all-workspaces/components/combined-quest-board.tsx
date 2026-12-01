@@ -1,4 +1,4 @@
-import { useMemo, useState, type Ref } from "react";
+import { useEffect, useMemo, useState, type Ref } from "react";
 import { LayoutDashboard, ListTodo, RotateCw, Search, X } from "lucide-react";
 
 import { ResourceEmpty } from "@/components/data-table/resource-empty";
@@ -32,6 +32,7 @@ export function CombinedQuestBoard({
   matchesAssignee,
   onAdd,
   onNotice,
+  refreshSignal = 0,
 }: {
   userId: string;
   searchInput: Ref<HTMLInputElement>;
@@ -39,8 +40,13 @@ export function CombinedQuestBoard({
   matchesAssignee: (name: string) => boolean;
   onAdd: (status: Status, project: string) => void;
   onNotice: (notice: string) => void;
+  refreshSignal?: number;
 }) {
   const { sources, loading, refreshing, error, refresh } = useAllWorkspaces(userId);
+  // Records created elsewhere on the page show up without waiting for the next poll.
+  useEffect(() => {
+    if (refreshSignal) refresh();
+  }, [refreshSignal, refresh]);
   const [listMode, setListMode] = useState(false);
   const [search, setSearch] = useState("");
   const [priority, setPriority] = useState("");

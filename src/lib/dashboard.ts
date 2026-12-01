@@ -28,7 +28,7 @@ export function dashboardSummary(workspace: Workspace) {
     progress: quests.length ? Math.round((done / quests.length) * 100) : 0,
     projects: workspace.projects?.length ?? 0,
     tests: workspace.tests.length,
-    failedTests: workspace.tests.filter((test) => test.status === "Failed").length,
+    failedTests: workspace.tests.filter((test) => test.status === "Error").length,
     notTested: workspace.tests.filter((test) => test.status === "Not Tested").length,
     notApplicable: workspace.tests.filter((test) => test.status === "Not Applicable").length,
     modifications: modifications.length,

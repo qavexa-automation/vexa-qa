@@ -23,7 +23,7 @@ describe("status tones", () => {
 
   it("reserves the critical tone for failures and critical priority", () => {
     expect(priorityTone("Critical")).toBe("critical");
-    expect(testStatusTone("Failed")).toBe("critical");
+    expect(testStatusTone("Error")).toBe("critical");
     expect(deploymentStatusTone("Failed")).toBe("critical");
     expect(statusTone("Completed")).toBe("positive");
   });

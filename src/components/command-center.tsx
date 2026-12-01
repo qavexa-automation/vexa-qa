@@ -92,7 +92,7 @@ import { IconButton } from "@/components/app-shell/icon-button";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { FilterCombobox, valueOptions } from "@/components/forms/filter-combobox";
 import { OptionCombobox } from "@/components/forms/option-combobox";
-import { projectOptions } from "@/components/forms/project-options";
+import { projectOptions, type ProjectChoice } from "@/components/forms/project-options";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -129,6 +129,11 @@ import {
   CombinedQuestBoard,
   TeamActivityCalendar,
   workspaceRecordTypeForView,
+  commitNewRecord,
+  projectSource,
+  useProjectSources,
+  workspaceRecordBackend,
+  type NewRecord,
 } from "@/features/all-workspaces";
 import { removeAttachments, useRecordAttachments } from "@/features/attachments";
 
@@ -386,6 +391,52 @@ export default function CommandCenter() {
   const currentWorkspaceLabel = owner === user?.id
     ? ownWorkspaceLabel(user)
     : sharedWorkspaces.find((entry) => entry.owner === owner)?.label;
+  // New records may use any project from a workspace the user owns or edits; they are then saved
+  // in that project's workspace, because a record can only link to its own workspace's projects.
+  const crossWorkspaceCreate = combinedModule && !developerOnly;
+  const projectSources = useProjectSources({
+    userId: user?.id,
+    ownLabel: ownWorkspaceLabel(user),
+    currentOwner: owner,
+    enabled: crossWorkspaceCreate,
+  });
+  const createProjects: ProjectChoice[] =
+    crossWorkspaceCreate && projectSources.sources.length
+      ? [
+          ...projects.map((project) => ({ ...project, workspaceLabel: currentWorkspaceLabel })),
+          ...projectSources.sources.flatMap((source) =>
+            (source.workspace.projects ?? []).map((project) => ({
+              ...project,
+              workspaceLabel: source.label,
+            })),
+          ),
+        ]
+      : projects;
+  const createWorkspaceLabel =
+    createProjects === projects ? currentWorkspaceLabel : "the selected project’s workspace";
+  const [refreshSignal, setRefreshSignal] = useState(0);
+  const creatingElsewhere = useRef(false);
+  /** Saves a new record to another workspace when its project lives there. */
+  async function createInProjectWorkspace(entry: NewRecord): Promise<"local" | "saved" | "failed"> {
+    const target = crossWorkspaceCreate
+      ? projectSource(projectSources.sources, entry.record.projectId)
+      : undefined;
+    if (!target) return "local";
+    if (!supabase || !user || creatingElsewhere.current) return "failed";
+    creatingElsewhere.current = true;
+    try {
+      await commitNewRecord(workspaceRecordBackend(supabase, user.id, target), entry);
+      notify(`Saved to ${target.label}`);
+      setRefreshSignal((value) => value + 1);
+      void projectSources.reload();
+      return "saved";
+    } catch (error) {
+      notify(error instanceof Error ? error.message : `Couldn’t save to ${target.label}. Try again.`);
+      return "failed";
+    } finally {
+      creatingElsewhere.current = false;
+    }
+  }
   const selectedQuestProject = projects.find((project) => project.id === questProjectFilter);
   const activeQuestProjectFilter = selectedQuestProject?.id ?? "";
   const selectedTestProject = projects.find((project) => project.id === testProjectFilter);
@@ -424,6 +475,25 @@ export default function CommandCenter() {
   };
   function renderCombinedCreateForm(close: () => void, refresh: () => void) {
     const editorProps = { projects, search: "", onNotice: notify, onCancelCreate: close };
+    // Only the record forms take other workspaces' projects; Project Maintenance edits its own list.
+    const recordProps = { ...editorProps, projects: createProjects };
+    const createRouted = <T extends { id: string }>(
+      toEntry: (record: T) => NewRecord,
+      current: T[],
+      next: T[],
+      update: (workspace: Workspace) => Workspace,
+    ) => {
+      const ids = new Set(current.map((entry) => entry.id));
+      const added = next.filter((entry) => !ids.has(entry.id));
+      if (added.length !== 1) return create(update);
+      void createInProjectWorkspace(toEntry(added[0])).then((result) => {
+        if (result === "local") create(update);
+        else if (result === "saved") {
+          close();
+          refresh();
+        }
+      });
+    };
     const onManageProjects = () => {
       close();
       navigateInCurrentWorkspace("Project Maintenance");
@@ -445,18 +515,28 @@ export default function CommandCenter() {
       case "Deployment Tracker":
         return (
           <DeploymentTracker
-            {...editorProps}
+            {...recordProps}
             deployments={workspace.deployments ?? []}
-            onChange={(deployments) => create((w) => ({ ...w, deployments }))}
+            onChange={(deployments) =>
+              createRouted((record) => ({ kind: "deployment", record }), workspace.deployments ?? [], deployments, (w) => ({
+                ...w,
+                deployments,
+              }))
+            }
             onManageProjects={onManageProjects}
           />
         );
       case "Modification Tracker":
         return (
           <ModificationTracker
-            {...editorProps}
+            {...recordProps}
             modifications={workspace.modifications ?? []}
-            onChange={(modifications) => create((w) => ({ ...w, modifications }))}
+            onChange={(modifications) =>
+              createRouted((record) => ({ kind: "modification", record }), workspace.modifications ?? [], modifications, (w) => ({
+                ...w,
+                modifications,
+              }))
+            }
             onManageProjects={onManageProjects}
           />
         );
@@ -939,6 +1019,7 @@ export default function CommandCenter() {
                   addQuest(status);
                 }}
                 onNotice={notify}
+                refreshSignal={refreshSignal}
               />
             ) : (
               <AllWorkspacesScreen
@@ -947,13 +1028,14 @@ export default function CommandCenter() {
                   combinedModule && combinedCreateLabel && !developerOnly
                     ? {
                         label: combinedCreateLabel,
-                        workspaceLabel: currentWorkspaceLabel ?? "Current workspace",
+                        workspaceLabel: createWorkspaceLabel ?? "Current workspace",
                         disabled: !ready || !!error,
                         renderForm: renderCombinedCreateForm,
                       }
                     : undefined
                 }
                 moduleRecordType={combinedModule ? moduleRecordType : undefined}
+                refreshSignal={refreshSignal}
                 searchInput={searchInput}
                 userId={user.id}
               />
@@ -1146,7 +1228,7 @@ export default function CommandCenter() {
                   />
                   <Stat
                     label="NEEDS ATTENTION"
-                    value={projectTests.filter((t) => t.status === "Failed").length}
+                    value={projectTests.filter((t) => t.status === "Error").length}
                     icon={Bug}
                     color="orange"
                     detail={`${projectTests.filter((t) => t.status === "Not Tested").length} tests waiting to be tested`}
@@ -1744,16 +1826,21 @@ export default function CommandCenter() {
         <IssueDialog
           initialStatus={newStatus}
           initialProjectId={view === "Quest board" ? selectedQuestProject?.id : undefined}
-          workspaceLabel={combinedQuestBoard && issueModal === "new" ? currentWorkspaceLabel : undefined}
+          workspaceLabel={combinedQuestBoard && issueModal === "new" ? createWorkspaceLabel : undefined}
           issue={issueModal}
-          projects={workspace.projects ?? []}
+          projects={issueModal === "new" ? createProjects : (workspace.projects ?? [])}
           onManageProjects={() => {
             setIssueModal(null);
             navigateInCurrentWorkspace("Project Maintenance");
           }}
           onClose={() => setIssueModal(null)}
-          onSave={(issue) => {
+          onSave={async (issue) => {
             const isNew = issueModal === "new";
+            if (isNew) {
+              const result = await createInProjectWorkspace({ kind: "quest", record: issue });
+              if (result === "failed") return;
+              if (result === "saved") return setIssueModal(null);
+            }
             setWorkspace((w) => ({
               ...w,
               issues: isNew
@@ -1787,14 +1874,19 @@ export default function CommandCenter() {
           remarksOnly={developerOnly}
           test={testModal}
           initialProjectId={combinedModule ? undefined : selectedTestProject?.id}
-          workspaceLabel={combinedModule && testModal === "new" ? currentWorkspaceLabel : undefined}
-          projects={workspace.projects ?? []}
+          workspaceLabel={combinedModule && testModal === "new" ? createWorkspaceLabel : undefined}
+          projects={testModal === "new" ? createProjects : (workspace.projects ?? [])}
           onManageProjects={() => {
             setTestModal(null);
             navigateInCurrentWorkspace("Project Maintenance");
           }}
           onClose={() => setTestModal(null)}
-          onSave={(test) => {
+          onSave={async (test) => {
+            if (testModal === "new" && !developerOnly) {
+              const result = await createInProjectWorkspace({ kind: "test", record: test });
+              if (result === "failed") return;
+              if (result === "saved") return setTestModal(null);
+            }
             setWorkspace((w) => ({
               ...w,
               tests:
@@ -2278,7 +2370,7 @@ function TestDialog({
                   variant={
                     status === "Passed"
                       ? "default"
-                      : status === "Failed"
+                      : status === "Error"
                         ? "destructive"
                         : "outline"
                   }

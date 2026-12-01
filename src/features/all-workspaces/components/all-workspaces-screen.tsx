@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useMemo, useState, type ReactNode, type Ref } from "react";
 import { Layers, Plus, RotateCw, Search } from "lucide-react";
 
 import { DataTable } from "@/components/data-table/data-table";
@@ -32,10 +32,12 @@ export function AllWorkspacesScreen({
   searchInput,
   moduleRecordType,
   createRecord,
+  refreshSignal = 0,
 }: {
   userId: string;
   searchInput: Ref<HTMLInputElement>;
   moduleRecordType?: RecordType;
+  refreshSignal?: number;
   createRecord?: {
     label: string;
     workspaceLabel: string;
@@ -44,6 +46,10 @@ export function AllWorkspacesScreen({
   };
 }) {
   const { sources, loading, refreshing, error, refresh } = useAllWorkspaces(userId);
+  // Records created elsewhere on the page show up without waiting for the next poll.
+  useEffect(() => {
+    if (refreshSignal) refresh();
+  }, [refreshSignal, refresh]);
   const [recordType, setRecordType] = useState("");
   const [selectedWorkspace, setSelectedWorkspace] = useState("");
   const [selectedProject, setSelectedProject] = useState("");

@@ -54,6 +54,10 @@ const testAttachmentsMigration = readFileSync(
   new URL("../../supabase/migrations/20261117173000_test_case_attachments.sql", import.meta.url),
   "utf8",
 );
+const errorStatusMigration = readFileSync(
+  new URL("../../supabase/migrations/20261201090000_rename_failed_test_status_to_error.sql", import.meta.url),
+  "utf8",
+);
 const ownerNamesMigration = readFileSync(
   new URL("../../supabase/migrations/20261125090000_workspace_owner_names.sql", import.meta.url),
   "utf8",
@@ -224,6 +228,7 @@ describe("relational workspace database", () => {
     await db.exec(developerAccessMigration);
     await db.exec(testAttachmentsMigration);
     await db.exec(ownerNamesMigration);
+    await db.exec(errorStatusMigration);
   }, 30000);
   afterAll(async () => {
     await db?.close();
@@ -521,6 +526,24 @@ describe("relational workspace database", () => {
     await expect(save(A, legacy as unknown as Workspace, 1)).rejects.toThrow(
       /qa_issues_status_check/,
     );
+  });
+
+  it("stores the Error test result, converts saved Failed results, and rejects Failed", async () => {
+    const workspace = fixture();
+    workspace.tests[0] = { ...workspace.tests[0], status: "Error", lastRun: "2026-12-01T01:00:00.000Z" };
+    await save(A, workspace);
+    expect(parseCloudSnapshot(await read(A), true).workspace.tests[0].status).toBe("Error");
+    const legacy = structuredClone(workspace) as unknown as { tests: { status: string }[] };
+    legacy.tests[0].status = "Failed";
+    await expect(save(A, legacy as unknown as Workspace, 1)).rejects.toThrow(/qa_test_cases_(status_)?check/);
+    // A database still holding Failed results converts them when the migration runs again.
+    await db.exec(`
+      alter table public.qa_test_cases drop constraint qa_test_cases_status_check;
+      alter table public.qa_test_cases drop constraint qa_test_cases_check;
+      update public.qa_test_cases set status = 'Failed';
+    `);
+    await db.exec(errorStatusMigration);
+    expect(parseCloudSnapshot(await read(A), true).workspace.tests[0].status).toBe("Error");
   });
 
   it("stores the dates people enter, leaves missing ones empty, and keeps them ordered", async () => {
