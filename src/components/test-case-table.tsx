@@ -18,7 +18,7 @@ import { editDeleteActions, RowActions } from "@/components/data-table/row-actio
 import { useClientTable } from "@/components/data-table/use-client-table";
 import { InlineStatusSelect } from "@/components/forms/inline-status-select";
 import { InlineTextEdit } from "@/components/forms/inline-text-edit";
-import { LongTextCell, RecordTile, TextCell } from "@/components/workspace-tables/cells";
+import { LongTextCell, PersonCell, RecordTile, TextCell } from "@/components/workspace-tables/cells";
 import { TEST_STATUSES, type TestCase } from "@/lib/model";
 import { testStatusRank, testStatusTone } from "@/lib/status-tones";
 import { AttachmentCell, type Attachment } from "@/features/attachments";
@@ -109,6 +109,14 @@ export default function TestCaseTable({
           sortFn: "text",
           cell: ({ getValue }) => <TextCell value={getValue()} />,
           header: ({ column }) => <DataTableColumnHeader column={column} title="Module" />,
+        }),
+        columnHelper.accessor((test) => test.qa ?? "", {
+          id: "qa",
+          filterFn: filterText,
+          meta: { filter: textFilter("QA") },
+          sortFn: "text",
+          header: ({ column }) => <DataTableColumnHeader column={column} title="QA" />,
+          cell: ({ row }) => <PersonCell name={row.original.qa ?? ""} />,
         }),
         columnHelper.accessor("steps", {
           filterFn: filterText,
@@ -234,6 +242,7 @@ export default function TestCaseTable({
           }
           meta={[
             { label: "Module", value: test.suite || "—" },
+            { label: "QA", value: test.qa || "—" },
             {
               label: "Status",
               value: (

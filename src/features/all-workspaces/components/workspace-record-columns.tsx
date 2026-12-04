@@ -32,11 +32,12 @@ const moduleName: Record<RecordType, string> = {
 };
 const detailNames: Record<RecordType, string[]> = {
   Project: ["Department / Section", "Developer"],
-  "Test case": ["Test details", "Expected result", "Status", "Developer remarks"],
+  "Test case": ["Test details", "Expected result", "Status", "Developer remarks", "QA"],
   Modification: [
     "Description",
     "Priority",
     "Developer",
+    "QA",
     "Remarks",
     "Date requested",
     "Date modified",

@@ -98,6 +98,21 @@ describe("QA workspace rules", () => {
     expect(
       isWorkspace({ ...workspace, modifications: [{ ...modification, status: "Invalid" }] }),
     ).toBe(false);
+    // The QA who recorded a modification, absent on records saved before attribution existed.
+    expect(
+      parseWorkspace(
+        JSON.parse(
+          JSON.stringify({
+            ...workspace,
+            modifications: [{ ...modification, qa: "Jessica Libre" }],
+          }),
+        ),
+      )?.modifications,
+    ).toEqual([{ ...modification, qa: "Jessica Libre" }]);
+    expect(isWorkspace({ ...workspace, modifications: [{ ...modification, qa: 7 }] })).toBe(false);
+    const test = testWorkspace().tests[0];
+    expect(isWorkspace({ ...workspace, tests: [{ ...test, qa: "Jessica Libre" }] })).toBe(true);
+    expect(isWorkspace({ ...workspace, tests: [{ ...test, qa: 7 }] })).toBe(false);
     expect(
       isWorkspace({ ...workspace, modifications: [{ ...modification, priority: "Invalid" }] }),
     ).toBe(false);

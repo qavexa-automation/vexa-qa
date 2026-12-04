@@ -61,6 +61,8 @@ export default function ModificationTracker({
   onNotice,
   onCancelCreate,
   onManageProjects,
+  qaName = "",
+  initialProjectId,
   openId,
   onOpened,
   workspaceOwner,
@@ -73,6 +75,13 @@ export default function ModificationTracker({
   onNotice: (message: string) => void;
   onCancelCreate?: () => void;
   onManageProjects: () => void;
+  /** The signed-in QA, recorded on a new modification. Empty in a local-only workspace. */
+  qaName?: string;
+  /**
+   * The project a new record starts in when the list it was added from is filtered to one, used
+   * where that filter lives outside this screen, such as the combined list across workspaces.
+   */
+  initialProjectId?: string;
   /** Opens this modification in the edit form, e.g. when chosen on the Quest Board. */
   openId?: string;
   onOpened?: () => void;
@@ -80,7 +89,10 @@ export default function ModificationTracker({
   workspaceOwner?: string | null;
   readOnly?: boolean;
 }) {
-  const [details, setDetails] = useState<Details>(blankDetails);
+  const [details, setDetails] = useState<Details>(() => ({
+    ...blankDetails(),
+    projectId: initialProjectId ?? "",
+  }));
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const canAttach = !readOnly && !!supabase && !!workspaceOwner;
   // The form opens on demand: Add modification, or Edit from a row.
@@ -164,7 +176,7 @@ export default function ModificationTracker({
    * project does not mean picking it again each time. With no filter the picker starts empty.
    */
   function reset() {
-    setDetails({ ...blankDetails(), projectId: activeProjectFilter });
+    setDetails({ ...blankDetails(), projectId: activeProjectFilter || initialProjectId || "" });
     setEditingId(null);
     setError("");
   }
@@ -195,6 +207,9 @@ export default function ModificationTracker({
       return;
     }
     const modification: Modification = {
+      // An edit keeps what the form does not show, such as the record's attachments and the QA
+      // who recorded it; rebuilding from the fields alone would drop them.
+      ...editing,
       id: editingId ?? crypto.randomUUID(),
       projectId: details.projectId,
       projectName,
@@ -204,6 +219,7 @@ export default function ModificationTracker({
       status: details.status,
       developer: developer.trim(),
       notes: details.notes.trim(),
+      qa: editingId ? editing?.qa : qaName,
       requestedAt: details.requestedAt || null,
       modifiedAt: details.modifiedAt || null,
     };

@@ -18,6 +18,7 @@ function fixture(project: string): Workspace {
         steps: "Enter a valid password.",
         expected: "The dashboard loads.",
         developerRemarks: "Ready for a retest.",
+        qa: "Jessica Libre",
         status: "Passed",
         lastRun: null,
       },
@@ -33,6 +34,7 @@ function fixture(project: string): Workspace {
         priority: "High",
         status: "In progress",
         developer: "Ana",
+        qa: "Jessica Libre",
       },
     ],
     issues: [
@@ -73,8 +75,12 @@ describe("Records across workspaces", () => {
         { label: "Test details", value: "Enter a valid password." },
         { label: "Expected result", value: "The dashboard loads." },
         { label: "Developer remarks", value: "Ready for a retest." },
+        { label: "QA", value: "Jessica Libre" },
       ]),
     );
+    expect(
+      workspaceRecords(rows[0], "Modification")[0].fields.find(({ label }) => label === "QA"),
+    ).toEqual({ label: "QA", value: "Jessica Libre" });
   });
 
   it("applies each workspace’s role independently", () => {

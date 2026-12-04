@@ -92,4 +92,34 @@ describe("combined record creation forms", () => {
     expect(modificationForm).toContain("Add a project in Project Maintenance");
     expect(modificationForm).not.toContain("Modification records");
   });
+
+  it("starts a new modification in the project the list is filtered to", () => {
+    const html = renderToStaticMarkup(
+      <ModificationTracker
+        {...props}
+        projects={[project]}
+        modifications={[]}
+        onManageProjects={vi.fn()}
+        initialProjectId="p1"
+      />,
+    );
+
+    // The project's developer is filled from the pre-selected project, as it is when picked by hand.
+    expect(html).toContain('value="Ana"');
+    expect(html).toContain("Filled automatically from Project Maintenance.");
+  });
+
+  it("leaves the project empty when the list is not filtered to one", () => {
+    const html = renderToStaticMarkup(
+      <ModificationTracker
+        {...props}
+        projects={[project]}
+        modifications={[]}
+        onManageProjects={vi.fn()}
+      />,
+    );
+
+    expect(html).not.toContain('value="Ana"');
+    expect(html).toContain("Filled automatically when you select a project.");
+  });
 });

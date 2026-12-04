@@ -32,12 +32,15 @@ export function AllWorkspacesScreen({
   searchInput,
   moduleRecordType,
   createRecord,
+  onProjectChange,
   refreshSignal = 0,
 }: {
   userId: string;
   searchInput: Ref<HTMLInputElement>;
   moduleRecordType?: RecordType;
   refreshSignal?: number;
+  /** Reports the project the list is filtered to, so a new record can start in it. */
+  onProjectChange?: (project: string) => void;
   createRecord?: {
     label: string;
     workspaceLabel: string;
@@ -82,6 +85,12 @@ export function AllWorkspacesScreen({
     [scopedRecords],
   );
   const projectFilter = projectNames.includes(selectedProject) ? selectedProject : "";
+  // Records from several workspaces name their project rather than share one project id, so the
+  // filter works on names. The choice is reported up for the create form to start in.
+  const chooseProject = (project: string) => {
+    setSelectedProject(project);
+    onProjectChange?.(project);
+  };
   const recordContext = useMemo(
     () => ({
       userId,
@@ -149,7 +158,7 @@ export function AllWorkspacesScreen({
             label="Filter by source workspace"
             onChange={(owner) => {
               setSelectedWorkspace(owner);
-              setSelectedProject("");
+              chooseProject("");
             }}
             options={sources.map(({ owner, label }) => ({ value: owner, label }))}
             value={workspaceFilter}
@@ -163,6 +172,15 @@ export function AllWorkspacesScreen({
             value={recordType}
           />
         )}
+        {moduleRecordType === "Modification" && (
+          <FilterCombobox
+            allLabel="All projects"
+            label="Filter modifications by project"
+            options={valueOptions(projectNames)}
+            value={projectFilter}
+            onChange={chooseProject}
+          />
+        )}
         {isTestLab && (
           <>
             <FilterCombobox
@@ -170,7 +188,7 @@ export function AllWorkspacesScreen({
               label="Filter test cases by project"
               options={valueOptions(projectNames)}
               value={projectFilter}
-              onChange={setSelectedProject}
+              onChange={chooseProject}
             />
             <FilterCombobox
               allLabel="All statuses"
@@ -241,7 +259,7 @@ export function AllWorkspacesScreen({
                         setSearch("");
                         setRecordType("");
                         setSelectedWorkspace("");
-                        setSelectedProject("");
+                        chooseProject("");
                         setStatus("");
                       }}
                       type="button"

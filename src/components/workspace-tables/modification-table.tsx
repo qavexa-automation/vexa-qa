@@ -92,6 +92,14 @@ export function ModificationTable({
           header: ({ column }) => <DataTableColumnHeader column={column} title="Developer" />,
           cell: ({ row }) => <PersonCell name={row.original.developer} />,
         }),
+        columnHelper.accessor((modification) => modification.qa ?? "", {
+          id: "qa",
+          filterFn: filterText,
+          meta: { filter: textFilter("QA") },
+          sortFn: "text",
+          header: ({ column }) => <DataTableColumnHeader column={column} title="QA" />,
+          cell: ({ row }) => <PersonCell name={row.original.qa ?? ""} />,
+        }),
         columnHelper.accessor("notes", {
           filterFn: filterText,
           meta: { filter: textFilter("Remarks") },
@@ -246,6 +254,7 @@ export function ModificationTable({
               ),
             },
             { label: "Developer", value: modification.developer || "—" },
+            { label: "QA", value: modification.qa || "—" },
             {
               label: "Attachments",
               value: (

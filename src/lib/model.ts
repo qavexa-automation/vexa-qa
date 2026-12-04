@@ -54,6 +54,8 @@ export type TestCase = {
   steps: string;
   expected: string;
   developerRemarks?: string;
+  /** The QA who recorded it; absent on records saved before attribution existed. */
+  qa?: string;
   status: (typeof TEST_STATUSES)[number];
   lastRun: string | null;
   /** Files attached to the record; absent on records saved before test attachments existed. */
@@ -95,6 +97,8 @@ export type Modification = {
   status: Status;
   developer: string;
   notes: string;
+  /** The QA who recorded it; absent on records saved before attribution existed. */
+  qa?: string;
   requestedAt?: string | null;
   modifiedAt?: string | null;
   /** Files attached to the record; absent on records saved before attachments existed. */
@@ -291,6 +295,7 @@ export function isWorkspace(value: unknown): value is Workspace {
             STATUSES.includes(modification.status) &&
             typeof modification.developer === "string" &&
             typeof modification.notes === "string" &&
+            (modification.qa === undefined || typeof modification.qa === "string") &&
             (modification.requestedAt == null ||
               (typeof modification.requestedAt === "string" &&
                 Number.isFinite(Date.parse(modification.requestedAt)))) &&
@@ -359,6 +364,7 @@ export function isWorkspace(value: unknown): value is Workspace {
         typeof t.steps === "string" &&
         typeof t.expected === "string" &&
         (t.developerRemarks === undefined || typeof t.developerRemarks === "string") &&
+        (t.qa === undefined || typeof t.qa === "string") &&
         TEST_STATUSES.includes(t.status) &&
         (t.lastRun === null || typeof t.lastRun === "string") &&
         (t.attachments === undefined ||

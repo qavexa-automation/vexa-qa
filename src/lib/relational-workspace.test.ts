@@ -62,6 +62,10 @@ const ownerNamesMigration = readFileSync(
   new URL("../../supabase/migrations/20261125090000_workspace_owner_names.sql", import.meta.url),
   "utf8",
 );
+const qaAttributionMigration = readFileSync(
+  new URL("../../supabase/migrations/20261204090000_record_qa_attribution.sql", import.meta.url),
+  "utf8",
+);
 
 function fixture(): Workspace {
   return {
@@ -229,6 +233,7 @@ describe("relational workspace database", () => {
     await db.exec(testAttachmentsMigration);
     await db.exec(ownerNamesMigration);
     await db.exec(errorStatusMigration);
+    await db.exec(qaAttributionMigration);
   }, 30000);
   afterAll(async () => {
     await db?.close();
@@ -816,6 +821,47 @@ describe("relational workspace database", () => {
     await expect(save(B, changed, 2, A)).rejects.toMatchObject({ code: "42501" });
     await save(B, emptyWorkspace());
     expect(parseCloudSnapshot(await read(B), true).workspace).toEqual(emptyWorkspace());
+  });
+
+  it("records the QA who created a test case or modification and never rewrites it", async () => {
+    const authored = fixture();
+    authored.tests[0].qa = "Jessica Libre";
+    authored.modifications![0].qa = "Jessica Libre";
+    expect(await save(A, authored)).toBe(1);
+    const stored = parseCloudSnapshot(await read(A), true).workspace;
+    expect(stored.tests[0].qa).toBe("Jessica Libre");
+    expect(stored.modifications![0].qa).toBe("Jessica Libre");
+    // The name is a display snapshot; the caller's own identity is stamped from auth.uid().
+    const identities = async () =>
+      (
+        await as(A, () =>
+          db.query<{ created_by: string | null }>(`
+            select created_by from public.qa_test_cases
+            union all select created_by from public.qa_modifications`),
+        )
+      ).rows.map((row) => row.created_by);
+    expect(await identities()).toEqual([A, A]);
+
+    // A teammate editing the record keeps the original attribution, whatever they send.
+    await join(B, await invite());
+    const claimed = parseCloudSnapshot(await read(B, A), false).workspace;
+    claimed.tests[0].qa = "Kerekn";
+    claimed.tests[0].suite = "Sign in";
+    claimed.modifications![0].qa = "Kerekn";
+    expect(await save(B, claimed, 1, A)).toBe(2);
+    const after = parseCloudSnapshot(await read(B, A), false).workspace;
+    expect(after.tests[0].suite).toBe("Sign in");
+    expect(after.tests[0].qa).toBe("Jessica Libre");
+    expect(after.modifications![0].qa).toBe("Jessica Libre");
+    expect(await identities()).toEqual([A, A]);
+
+    // Records saved without a QA stay blank rather than being attributed by guesswork.
+    expect(await save(B, fixture(), 2, A)).toBe(3);
+    const blank = parseCloudSnapshot(await read(A), true).workspace;
+    expect(blank.tests[0].qa).toBe("Jessica Libre");
+    await expect(
+      save(A, { ...fixture(), tests: [{ ...fixture().tests[0], id: "TC-002", qa: 7 as never }] }, 3),
+    ).rejects.toThrow("QA name must be text");
   });
 
   it("names joined workspaces after their owner, only for current members", async () => {

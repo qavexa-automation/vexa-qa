@@ -99,6 +99,7 @@ export function workspaceRecords(
         { label: "Test details", value: test.steps },
         { label: "Expected result", value: test.expected },
         { label: "Developer remarks", value: test.developerRemarks },
+        { label: "QA", value: test.qa },
       ],
       attachments: test.attachments,
     });
@@ -114,6 +115,7 @@ export function workspaceRecords(
         { label: "Remarks", value: modification.notes },
         { label: "Priority", value: modification.priority },
         { label: "Developer", value: modification.developer },
+        { label: "QA", value: modification.qa },
         dateField("Date requested", modification.requestedAt),
         dateField("Date modified", modification.modifiedAt),
       ],

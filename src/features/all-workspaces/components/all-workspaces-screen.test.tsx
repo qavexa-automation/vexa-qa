@@ -42,4 +42,13 @@ describe("combined record lists", () => {
     expect(html).toContain("Modification records across workspaces");
     expect(html).not.toContain("Add modification");
   });
+
+  it("offers a project filter in Modification Tracker", () => {
+    const html = renderToStaticMarkup(
+      <AllWorkspacesScreen userId="owner" searchInput={null} moduleRecordType="Modification" />,
+    );
+
+    expect(html).toContain("Filter modifications by project");
+    expect(html).toContain("All projects");
+  });
 });

@@ -375,6 +375,7 @@ export default function CommandCenter() {
   const [listMode, setListMode] = useState(false);
   const [testFilter, setTestFilter] = useState("");
   const [testProjectFilter, setTestProjectFilter] = useState("");
+  const [combinedProjectFilter, setCombinedProjectFilter] = useState("");
   const [compact, setCompact] = useState(false);
   const m = metrics(workspace);
   const profileFullName =
@@ -382,6 +383,9 @@ export default function CommandCenter() {
       ? user.user_metadata.full_name.trim()
       : "";
   const profileName = profileFullName || (user?.email?.split("@")[0] ?? "Local workspace");
+  // Recorded on new test cases and modifications. A local-only workspace has no account to name,
+  // and the database stamps the authenticated caller itself, so this is only the display name.
+  const qaName = user ? profileName : "";
   const matchesIdentity = (name: string) =>
     !!user &&
     [profileName, user.email, user.email?.split("@")[0]].some(
@@ -414,6 +418,13 @@ export default function CommandCenter() {
       : projects;
   const createWorkspaceLabel =
     createProjects === projects ? currentWorkspaceLabel : "the selected project’s workspace";
+  // A combined list filters on project names, since its records come from several workspaces. A
+  // new record starts in that project when exactly one of the available projects carries the name.
+  const combinedProjectMatches = combinedProjectFilter
+    ? createProjects.filter((project) => project.name === combinedProjectFilter)
+    : [];
+  const combinedProjectId =
+    combinedProjectMatches.length === 1 ? combinedProjectMatches[0].id : undefined;
   const [refreshSignal, setRefreshSignal] = useState(0);
   const creatingElsewhere = useRef(false);
   /** Saves a new record to another workspace when its project lives there. */
@@ -467,6 +478,7 @@ export default function CommandCenter() {
     setView(canOpenWorkspaceView(role, next) ? next : "Modification Tracker");
     setCurrentWorkspaceView(currentWorkspaceOnly ? next : null);
     setSearch("");
+    setCombinedProjectFilter("");
     setSidebar(false);
     setNotifications(false);
   };
@@ -530,6 +542,8 @@ export default function CommandCenter() {
         return (
           <ModificationTracker
             {...recordProps}
+            qaName={qaName}
+            initialProjectId={combinedProjectId}
             modifications={workspace.modifications ?? []}
             onChange={(modifications) =>
               createRouted((record) => ({ kind: "modification", record }), workspace.modifications ?? [], modifications, (w) => ({
@@ -1035,6 +1049,7 @@ export default function CommandCenter() {
                     : undefined
                 }
                 moduleRecordType={combinedModule ? moduleRecordType : undefined}
+                onProjectChange={setCombinedProjectFilter}
                 refreshSignal={refreshSignal}
                 searchInput={searchInput}
                 userId={user.id}
@@ -1204,6 +1219,7 @@ export default function CommandCenter() {
                 onChange={(modifications) => setWorkspace((w) => ({ ...w, modifications }))}
                 onNotice={notify}
                 onManageProjects={() => navigateInCurrentWorkspace("Project Maintenance")}
+                qaName={qaName}
                 openId={modificationToOpen ?? undefined}
                 onOpened={() => setModificationToOpen(null)}
                 workspaceOwner={owner}
@@ -1800,7 +1816,10 @@ export default function CommandCenter() {
                       role={role}
                       workspaces={sharedWorkspaces}
                       combineModuleRecords={combineModuleRecords}
-                      onCombineModuleRecordsChange={setCombineModuleRecords}
+                      onCombineModuleRecordsChange={(combine) => {
+                        setCombineModuleRecords(combine);
+                        setCombinedProjectFilter("");
+                      }}
                       onSwitch={switchWorkspace}
                       onViewAll={() => navigate("All workspaces")}
                       onJoin={joinWorkspace}
@@ -1873,7 +1892,8 @@ export default function CommandCenter() {
           key={`${owner}:${role}:${testModal === "new" ? "new" : testModal.id}`}
           remarksOnly={developerOnly}
           test={testModal}
-          initialProjectId={combinedModule ? undefined : selectedTestProject?.id}
+          qaName={qaName}
+          initialProjectId={combinedModule ? combinedProjectId : selectedTestProject?.id}
           workspaceLabel={combinedModule && testModal === "new" ? createWorkspaceLabel : undefined}
           projects={testModal === "new" ? createProjects : (workspace.projects ?? [])}
           onManageProjects={() => {
@@ -2209,6 +2229,7 @@ function IssueDialog({
 function TestDialog({
   remarksOnly = false,
   test,
+  qaName = "",
   initialProjectId,
   workspaceLabel,
   projects,
@@ -2220,6 +2241,8 @@ function TestDialog({
 }: {
   remarksOnly?: boolean;
   test: TestCase | "new";
+  /** The signed-in QA, recorded on a new test case. Empty in a local-only workspace. */
+  qaName?: string;
   initialProjectId?: string;
   workspaceLabel?: string;
   projects: Project[];
@@ -2268,6 +2291,9 @@ function TestDialog({
           if (isNew && !selectedProject) return;
           if (!title.trim() || !suite.trim() || !steps.trim() || !expected.trim()) return;
           onSave({
+            // An edit keeps what this form does not show, such as the test case's attachments
+            // and the QA who recorded it; rebuilding from the fields alone would drop them.
+            ...(isNew ? undefined : test),
             id: isNew ? `TC-${crypto.randomUUID().slice(0, 8).toUpperCase()}` : test.id,
             title: title.trim(),
             projectId: selectedProject?.id ?? (isNew ? undefined : test.projectId),
@@ -2275,6 +2301,7 @@ function TestDialog({
             steps: steps.trim(),
             expected: expected.trim(),
             developerRemarks: developerRemarks.trim(),
+            qa: isNew ? qaName : test.qa,
             status: isNew ? "Not Tested" : test.status,
             lastRun: isNew ? null : test.lastRun,
           });
