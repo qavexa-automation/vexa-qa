@@ -78,13 +78,8 @@ export function ModificationTable({
           cell: ({ getValue }) => <TextCell value={getValue()} />,
           header: ({ column }) => <DataTableColumnHeader column={column} title="Module" />,
         }),
-        columnHelper.accessor("description", {
-          filterFn: filterText,
-          meta: { filter: textFilter("Modification") },
-          enableSorting: false,
-          header: "Modification",
-          cell: ({ row }) => <LongTextCell value={row.original.description} />,
-        }),
+        // Developer and QA come before the description: both are narrow columns about people,
+        // and behind the wide description they scroll off the right edge of the screen.
         columnHelper.accessor("developer", {
           filterFn: filterText,
           meta: { filter: textFilter("Developer") },
@@ -99,6 +94,13 @@ export function ModificationTable({
           sortFn: "text",
           header: ({ column }) => <DataTableColumnHeader column={column} title="QA" />,
           cell: ({ row }) => <PersonCell name={row.original.qa ?? ""} />,
+        }),
+        columnHelper.accessor("description", {
+          filterFn: filterText,
+          meta: { filter: textFilter("Modification") },
+          enableSorting: false,
+          header: "Modification",
+          cell: ({ row }) => <LongTextCell value={row.original.description} />,
         }),
         columnHelper.accessor("notes", {
           filterFn: filterText,

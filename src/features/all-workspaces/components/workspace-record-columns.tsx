@@ -32,12 +32,15 @@ const moduleName: Record<RecordType, string> = {
 };
 const detailNames: Record<RecordType, string[]> = {
   Project: ["Department / Section", "Developer"],
-  "Test case": ["Test details", "Expected result", "Status", "Developer remarks", "QA"],
+  // QA leads the details, and Developer keeps it company in a modification: both are narrow
+  // columns about people, and a combined list is read to find out who entered a record. Behind
+  // the wide step, description, and remarks columns they sit off the right edge of the screen.
+  "Test case": ["QA", "Test details", "Expected result", "Status", "Developer remarks"],
   Modification: [
-    "Description",
-    "Priority",
     "Developer",
     "QA",
+    "Description",
+    "Priority",
     "Remarks",
     "Date requested",
     "Date modified",

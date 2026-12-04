@@ -8,9 +8,13 @@ it("shows Test Lab status immediately after the expected result and hides the la
   expect(expectedResult).toBeGreaterThanOrEqual(0);
   expect(ids[expectedResult + 1]).toBe("status");
   expect(ids).not.toContain("Last run");
-  expect(ids).toContain("QA");
+  // The QA stays left of the wide text columns, where it is read without scrolling.
+  expect(ids.indexOf("QA")).toBeLessThan(ids.indexOf("Test details"));
 });
 
 it("offers the QA who recorded a modification as its own column", () => {
-  expect(workspaceRecordColumns("Modification").map((column) => column.id)).toContain("QA");
+  const ids = workspaceRecordColumns("Modification").map((column) => column.id);
+
+  expect(ids.indexOf("QA")).toBe(ids.indexOf("Developer") + 1);
+  expect(ids.indexOf("QA")).toBeLessThan(ids.indexOf("Description"));
 });
