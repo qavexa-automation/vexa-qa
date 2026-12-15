@@ -283,6 +283,43 @@ describe("QA workspace rules", () => {
     const loaded = parseWorkspace({ ...data, tests: [{ ...data.tests[0], status: "Failed" }] });
     expect(loaded?.tests[0]).toMatchObject({ status: "Error", lastRun: data.tests[0].lastRun });
   });
+  it("loads a module saved under the former deployment stage names", () => {
+    const data = testWorkspace();
+    const stored = {
+      id: "MOD-1",
+      projectId: "",
+      projectName: "Portal",
+      name: "Login",
+      description: "",
+      tester: "QA - Jessica",
+      testingStartDate: null,
+      testingCompletedDate: null,
+      qaStatus: "In Progress",
+      deploymentStatus: "Pending QA Clearance",
+      targetDeploymentDate: null,
+      actualDeploymentDate: null,
+      remarks: "",
+    };
+    const loaded = parseWorkspace({ ...data, modules: [stored] });
+    expect(loaded?.modules?.[0]).toEqual({ ...stored, deploymentStatus: "Testing Stage" });
+    // The rename reads the stored copy; it does not rewrite it in place.
+    expect(stored.deploymentStatus).toBe("Pending QA Clearance");
+    for (const [before, after] of [
+      ["For Deployment Approval", "For Turnover to Implementation Team"],
+      ["Scheduled for Deployment", "Ready for Deployment"],
+      ["Deferred", "On Hold"],
+      ["Deployed", "Deployed"],
+    ]) {
+      const workspace = parseWorkspace({
+        ...data,
+        modules: [{ ...stored, deploymentStatus: before }],
+      });
+      expect(workspace?.modules?.[0].deploymentStatus).toBe(after);
+    }
+    expect(
+      parseWorkspace({ ...data, modules: [{ ...stored, deploymentStatus: "Invented" }] }),
+    ).toBeNull();
+  });
   it("loads the former Done status as Completed for quests and modifications", () => {
     const data = testWorkspace();
     const modification = {

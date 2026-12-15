@@ -9,12 +9,12 @@ export type WorkspaceRole = z.infer<typeof workspaceRoleSchema>;
 
 export const memberRoleOptions = [
   { value: "editor", label: "Editor", hint: "View and edit all QA records" },
-  { value: "developer", label: "Developer", hint: "View modifications; edit Test Lab developer remarks only" },
+  { value: "developer", label: "Developer", hint: "View modifications and modules; edit Test Lab developer remarks only" },
 ];
 
 export function canOpenWorkspaceView(role: WorkspaceRole, view: string) {
   return role !== "developer" ||
-    ["All workspaces", "Modification Tracker", "Test lab", "Settings"].includes(view);
+    ["All workspaces", "Modification Tracker", "Module Tracker", "Test lab", "Settings"].includes(view);
 }
 
 /** Developers cannot change record order, add/remove tests, or change any other field. */

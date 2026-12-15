@@ -1,6 +1,12 @@
 import type { StatusTone } from "@/components/ui/status-badge";
 import type { CalendarEvent } from "@/features/activity-calendar";
 import {
+  MODULE_DEPLOYMENT_STATUSES,
+  MODULE_QA_STATUSES,
+  type ModuleDeploymentStatus,
+  type ModuleQaStatus,
+} from "@/features/module-tracker/types/module";
+import {
   DEPLOYMENT_STATUSES,
   PRIORITIES,
   PROJECT_STATUSES,
@@ -58,7 +64,35 @@ const projectTones: Record<ProjectStatus, StatusTone> = {
   Cancelled: "neutral",
 };
 
+// A module carries two independent statuses, so each has its own scale. `accent` is blue and
+// `info` is violet in this system, which is why active work reads blue.
+const moduleQaTones: Record<ModuleQaStatus, StatusTone> = {
+  "Not Started": "neutral",
+  "In Progress": "accent",
+  "With Issues": "critical",
+  "For Retesting": "attention",
+  "QA Passed": "positive",
+};
+// The deployment stages cool off as they advance and warm up at the finish line: blue while it is
+// being tested, teal once testing is done, violet at turnover, cyan while users are being
+// oriented, amber when it is ready to ship, green once it is live, red when it is parked.
+const moduleDeploymentTones: Record<ModuleDeploymentStatus, StatusTone> = {
+  "Testing Stage": "accent",
+  "Testing Completed": "teal",
+  "For Turnover to Implementation Team": "info",
+  "End-User Orientation": "cyan",
+  "Ready for Deployment": "attention",
+  Deployed: "positive",
+  "On Hold": "critical",
+};
+
 export const statusTone = (status: Status) => statusTones[status];
+export const moduleQaStatusTone = (status: ModuleQaStatus) => moduleQaTones[status];
+export const moduleDeploymentStatusTone = (status: ModuleDeploymentStatus) =>
+  moduleDeploymentTones[status];
+export const moduleQaStatusRank = (status: ModuleQaStatus) => MODULE_QA_STATUSES.indexOf(status);
+export const moduleDeploymentStatusRank = (status: ModuleDeploymentStatus) =>
+  MODULE_DEPLOYMENT_STATUSES.indexOf(status);
 export const priorityTone = (priority: Priority) => priorityTones[priority];
 export const testStatusTone = (status: TestCase["status"]) => testTones[status];
 export const deploymentStatusTone = (status: Deployment["status"]) => deploymentTones[status];

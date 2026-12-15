@@ -8,8 +8,9 @@ function fixture(): Workspace {
 }
 
 describe("Developer workspace access", () => {
-  it("opens the tracker, Test Lab, account settings and the combined workspace view", () => {
-    for (const view of ["All workspaces", "Modification Tracker", "Test lab", "Settings"]) expect(canOpenWorkspaceView("developer", view)).toBe(true);
+  it("opens the trackers, Test Lab, account settings and the combined workspace view", () => {
+    // Module Tracker is a status board the whole team reads, so a developer opens it too.
+    for (const view of ["All workspaces", "Modification Tracker", "Module Tracker", "Test lab", "Settings"]) expect(canOpenWorkspaceView("developer", view)).toBe(true);
     for (const view of ["Overview", "Quest board", "Project Maintenance", "Deployment Tracker"]) {
       expect(canOpenWorkspaceView("developer", view)).toBe(false);
       expect(canOpenWorkspaceView("editor", view)).toBe(true);
@@ -34,6 +35,8 @@ describe("Developer workspace access", () => {
       (w) => { w.tests.push({ ...w.tests[0], id: "TC-2" }); },
       (w) => { w.sprint = "Changed"; },
       (w) => { w.modifications = [{ id: "MOD-1", projectId: "", projectName: "Portal", module: "Login", description: "Altered", priority: "Medium", status: "Backlog", developer: "Ana", notes: "" }]; },
+      // Opening Module Tracker does not let a developer change a module.
+      (w) => { w.modules = [{ id: "MOD-A", projectId: "", projectName: "Portal", name: "Login", description: "", tester: "", testingStartDate: null, testingCompletedDate: null, qaStatus: "QA Passed", deploymentStatus: "Deployed", targetDeploymentDate: null, actualDeploymentDate: null, remarks: "" }]; },
     ];
     for (const change of changes) {
       const after = structuredClone(before);

@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Bell,
+  Boxes,
   Bug,
   CalendarDays,
   Check,
@@ -136,6 +137,11 @@ import {
   type NewRecord,
 } from "@/features/all-workspaces";
 import { removeAttachments, useRecordAttachments } from "@/features/attachments";
+import {
+  ModuleTrackerScreen,
+  emptyModuleFilters,
+  type ModuleFilters,
+} from "@/features/module-tracker";
 
 type View =
   | "Overview"
@@ -143,6 +149,7 @@ type View =
   | "Activity Calendar"
   | "Quest board"
   | "Modification Tracker"
+  | "Module Tracker"
   | "Test lab"
   | "Reports"
   | "Leaderboard"
@@ -174,6 +181,7 @@ const navigation: { title: string; items: { name: View; icon: LucideIcon }[] }[]
     title: "MANAGE",
     items: [
       { name: "Project Maintenance", icon: FolderKanban },
+      { name: "Module Tracker", icon: Boxes },
       { name: "Deployment Tracker", icon: Rocket },
       { name: "Integrations", icon: Code2 },
       { name: "Settings", icon: Settings },
@@ -186,6 +194,7 @@ const descriptions: Record<View, string> = {
   "Activity Calendar": "Plan meetings, test sessions, and releases across the month.",
   "Quest board": "Every issue is a quest. Make your next move.",
   "Modification Tracker": "Track project changes, modules, and modification progress.",
+  "Module Tracker": "Follow every module from QA testing through to deployment.",
   "Test lab": "Put every flow to the test. Leave nothing to chance.",
   Reports: "The numbers behind your next release.",
   Leaderboard: "Great releases are a team sport.",
@@ -376,6 +385,8 @@ export default function CommandCenter() {
   const [testFilter, setTestFilter] = useState("");
   const [testProjectFilter, setTestProjectFilter] = useState("");
   const [combinedProjectFilter, setCombinedProjectFilter] = useState("");
+  // Owned here, not in the screen, so the choices survive leaving Module Tracker and returning.
+  const [moduleFilters, setModuleFilters] = useState<ModuleFilters>(emptyModuleFilters);
   const [compact, setCompact] = useState(false);
   const m = metrics(workspace);
   const profileFullName =
@@ -397,7 +408,12 @@ export default function CommandCenter() {
     : sharedWorkspaces.find((entry) => entry.owner === owner)?.label;
   // New records may use any project from a workspace the user owns or edits; they are then saved
   // in that project's workspace, because a record can only link to its own workspace's projects.
-  const crossWorkspaceCreate = combinedModule && !developerOnly;
+  // Module Tracker offers the same projects Project Maintenance lists, which with shared
+  // workspaces means every workspace the user owns or edits, so it loads those sources too.
+  const moduleTrackerCombined =
+    view === "Module Tracker" &&
+    !!(user && sharedWorkspaces.length && combineModuleRecords && currentWorkspaceView !== view);
+  const crossWorkspaceCreate = (combinedModule || moduleTrackerCombined) && !developerOnly;
   const projectSources = useProjectSources({
     userId: user?.id,
     ownLabel: ownWorkspaceLabel(user),
@@ -1223,6 +1239,46 @@ export default function CommandCenter() {
                 openId={modificationToOpen ?? undefined}
                 onOpened={() => setModificationToOpen(null)}
                 workspaceOwner={owner}
+              />
+            )}
+            {view === "Module Tracker" && (
+              <ModuleTrackerScreen
+                key={`${owner}:${role}`}
+                filters={moduleFilters}
+                modifications={workspace.modifications ?? []}
+                modules={workspace.modules ?? []}
+                onChange={(modules) => setWorkspace((w) => ({ ...w, modules }))}
+                onCreateElsewhere={(module) => {
+                  // Falls back to this workspace when the project turns out to live here.
+                  void createInProjectWorkspace({ kind: "module", record: module }).then(
+                    (result) => {
+                      if (result === "local")
+                        setWorkspace((w) => ({ ...w, modules: [module, ...(w.modules ?? [])] }));
+                      else if (result === "saved") void projectSources.reload();
+                    },
+                  );
+                }}
+                sources={
+                  moduleTrackerCombined
+                    ? projectSources.sources.map((source) => ({
+                        owner: source.owner,
+                        label: source.label,
+                        modules: source.workspace.modules ?? [],
+                        projects: source.workspace.projects ?? [],
+                        tests: source.workspace.tests,
+                        modifications: source.workspace.modifications ?? [],
+                      }))
+                    : []
+                }
+                onFiltersChange={setModuleFilters}
+                onManageProjects={() => navigateInCurrentWorkspace("Project Maintenance")}
+                onNotice={notify}
+                projects={workspace.projects ?? []}
+                qaName={qaName}
+                readOnly={developerOnly}
+                search={search}
+                tests={workspace.tests}
+                workspaceLabel={currentWorkspaceLabel}
               />
             )}
             {view === "Test lab" && (

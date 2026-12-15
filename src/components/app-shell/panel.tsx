@@ -71,19 +71,22 @@ export function StatCard({
   detail,
   icon: Icon,
   color,
+  iconClassName,
 }: {
   label: string;
   value: ReactNode;
   detail: ReactNode;
   icon: LucideIcon;
   color: StatTone;
+  /** Idle motion for the icon, from the design system's `animate-stat-*` utilities. */
+  iconClassName?: string;
 }) {
   return (
     <section className="flex min-w-0 flex-col gap-2 rounded-xl border border-border glass p-4 text-card-foreground shadow-xs">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-medium text-muted-foreground">{label}</span>
         <span className={cn("grid size-8 place-items-center rounded-lg", tones[color])}>
-          <Icon aria-hidden="true" className="size-4" />
+          <Icon aria-hidden="true" className={cn("size-4", iconClassName)} />
         </span>
       </div>
       <strong className="font-heading text-3xl leading-none font-semibold tabular-nums">

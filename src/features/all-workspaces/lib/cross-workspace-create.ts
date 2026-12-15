@@ -1,4 +1,5 @@
 import type { CloudBackend } from "@/lib/cloud-workspace";
+import type { Module } from "@/features/module-tracker/types/module";
 import type { Deployment, Issue, Modification, TestCase, Workspace } from "@/lib/model";
 
 import type { WorkspaceSource } from "./workspace-records";
@@ -7,7 +8,8 @@ export type NewRecord =
   | { kind: "test"; record: TestCase }
   | { kind: "quest"; record: Issue }
   | { kind: "modification"; record: Modification }
-  | { kind: "deployment"; record: Deployment };
+  | { kind: "deployment"; record: Deployment }
+  | { kind: "module"; record: Module };
 
 /** The workspace, other than the current one, that owns a project. */
 export function projectSource(sources: WorkspaceSource[], projectId: string | undefined) {
@@ -26,6 +28,8 @@ export function withNewRecord(workspace: Workspace, { kind, record }: NewRecord)
       return { ...workspace, modifications: [...(workspace.modifications ?? []), record] };
     case "deployment":
       return { ...workspace, deployments: [...(workspace.deployments ?? []), record] };
+    case "module":
+      return { ...workspace, modules: [record, ...(workspace.modules ?? [])] };
     case "quest":
       return {
         ...workspace,

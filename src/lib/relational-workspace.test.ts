@@ -62,6 +62,10 @@ const ownerNamesMigration = readFileSync(
   new URL("../../supabase/migrations/20261125090000_workspace_owner_names.sql", import.meta.url),
   "utf8",
 );
+const moduleTrackerMigration = readFileSync(
+  new URL("../../supabase/migrations/20261211090000_module_tracker.sql", import.meta.url),
+  "utf8",
+);
 const qaAttributionMigration = readFileSync(
   new URL("../../supabase/migrations/20261204090000_record_qa_attribution.sql", import.meta.url),
   "utf8",
@@ -234,6 +238,7 @@ describe("relational workspace database", () => {
     await db.exec(ownerNamesMigration);
     await db.exec(errorStatusMigration);
     await db.exec(qaAttributionMigration);
+    await db.exec(moduleTrackerMigration);
   }, 30000);
   afterAll(async () => {
     await db?.close();
@@ -368,6 +373,65 @@ describe("relational workspace database", () => {
     await expect(saveRemarks(B, [], 2)).rejects.toMatchObject({ code: "42501" });
   });
 
+  it("round-trips modules with their history and keeps older clients saving", async () => {
+    const workspace = fixture();
+    workspace.modules = [
+      {
+        id: "module-1",
+        projectId: "project-1",
+        projectName: "Portal",
+        name: "Sales Order",
+        description: "Order capture",
+        tester: "QA - Jessica",
+        testingStartDate: "2026-12-01",
+        testingCompletedDate: "2026-12-10",
+        qaStatus: "QA Passed",
+        deploymentStatus: "Ready for Deployment",
+        targetDeploymentDate: "2027-01-15",
+        actualDeploymentDate: null,
+        remarks: "Ships with the January release",
+        signedOffBy: "QA - Jessica",
+        signedOffAt: "2026-12-10T02:00:00.000Z",
+        history: [
+          { id: "event-1", at: "2026-12-10T02:00:00.000Z", by: "QA - Jessica", field: "QA status", from: "For Retesting", to: "QA Passed" },
+        ],
+      },
+    ];
+    await save(A, workspace);
+
+    const stored = parseCloudSnapshot(await read(A), true).workspace;
+    expect(stored.modules?.[0]).toMatchObject({
+      name: "Sales Order",
+      qaStatus: "QA Passed",
+      deploymentStatus: "Ready for Deployment",
+      targetDeploymentDate: "2027-01-15",
+      actualDeploymentDate: null,
+      signedOffBy: "QA - Jessica",
+    });
+    expect(stored.modules?.[0].history).toHaveLength(1);
+
+    // A client that predates the Module Tracker sends no modules key at all; its save must work
+    // and must not be read as "delete every module".
+    const older = { ...workspace };
+    delete older.modules;
+    await save(A, older, 1);
+    expect(parseCloudSnapshot(await read(A), true).workspace.modules).toMatchObject([
+      { id: "module-1", name: "Sales Order", history: [{ id: "event-1" }] },
+    ]);
+
+    // A client built before the deployment stages were renamed sends an old name. It is stored as
+    // the stage that replaced it instead of failing the save on the check constraint.
+    workspace.modules![0].deploymentStatus = "Scheduled for Deployment" as never;
+    await save(A, workspace, 2);
+    expect(parseCloudSnapshot(await read(A), true).workspace.modules?.[0]).toMatchObject({
+      deploymentStatus: "Ready for Deployment",
+    });
+
+    workspace.modules![0].name = "   ";
+    await expect(save(A, workspace, 3)).rejects.toThrow(/module needs a name/);
+    expect(parseCloudSnapshot(await read(A), true).revision).toBe(3);
+  });
+
   it("round-trips remarks and preserves them when an older editor omits the field", async () => {
     const workspace = fixture();
     workspace.tests[0].developerRemarks = "Developer notes";
@@ -460,7 +524,7 @@ describe("relational workspace database", () => {
     const tables = await db.query<{ relname: string; relrowsecurity: boolean }>(
       "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'",
     );
-    expect(tables.rows).toHaveLength(13);
+    expect(tables.rows).toHaveLength(15);
     expect(tables.rows.every((t) => t.relrowsecurity)).toBe(true);
     expect(
       (

@@ -4,6 +4,8 @@ import { calendarEventSchema } from "@/features/activity-calendar/schemas/calend
 import type { CalendarEvent } from "@/features/activity-calendar/types/calendar-event";
 import { attachmentSchema } from "@/features/attachments/schemas/attachment-schema";
 import type { Attachment } from "@/features/attachments/types/attachment";
+import { moduleSchema } from "@/features/module-tracker/schemas/module-schema";
+import { currentDeploymentStatus, type Module } from "@/features/module-tracker/types/module";
 
 export const STATUSES = ["Backlog", "In progress", "In review", "Completed"] as const;
 export const PRIORITIES = ["Critical", "High", "Medium", "Low"] as const;
@@ -113,6 +115,8 @@ export function getDepartmentSection(project: Pick<Project, "department" | "sect
 }
 export type Workspace = {
   calendarEvents?: CalendarEvent[];
+  /** QA modules; absent on workspaces saved before the Module Tracker existed. */
+  modules?: Module[];
   projects?: Project[];
   deployments?: Deployment[];
   modifications?: Modification[];
@@ -137,6 +141,12 @@ export function updateProjects(workspace: Workspace, projects: Project[]): Works
       return project && project.name !== modification.projectName
         ? { ...modification, projectName: project.name }
         : modification;
+    }),
+    modules: workspace.modules?.map((module) => {
+      const project = projects.find((entry) => entry.id === module.projectId);
+      return project && project.name !== module.projectName
+        ? { ...module, projectName: project.name }
+        : module;
     }),
     deployments: workspace.deployments?.map((deployment) => {
       const project = projects.find((entry) => entry.id === deployment.projectId);
@@ -281,6 +291,9 @@ export function isWorkspace(value: unknown): value is Workspace {
     (data.calendarEvents === undefined ||
       (Array.isArray(data.calendarEvents) &&
         data.calendarEvents.every((event) => calendarEventSchema.safeParse(event).success))) &&
+    (data.modules === undefined ||
+      (Array.isArray(data.modules) &&
+        data.modules.every((module) => moduleSchema.safeParse(module).success))) &&
     (data.modifications === undefined ||
       (Array.isArray(data.modifications) &&
         data.modifications.every(
@@ -385,6 +398,7 @@ export function isWorkspace(value: unknown): value is Workspace {
 export function emptyWorkspace(): Workspace {
   return {
     calendarEvents: [],
+    modules: [],
     projects: [],
     deployments: [],
     modifications: [],
@@ -423,6 +437,14 @@ export function parseWorkspace(value: unknown): Workspace | null {
       : stored.tests,
     issues: renameDone(stored.issues),
     modifications: renameDone(stored.modifications),
+    // The deployment stages were renamed; a module saved under the old names still reads.
+    modules: Array.isArray(stored.modules)
+      ? stored.modules.map((module: unknown) =>
+          module && typeof module === "object" && "deploymentStatus" in module
+            ? { ...module, deploymentStatus: currentDeploymentStatus(module.deploymentStatus) }
+            : module,
+        )
+      : stored.modules,
   };
   if (!isWorkspace(candidate)) return null;
   return candidate.modifications

@@ -18,6 +18,11 @@ const statusBadgeVariants = cva(
         attention: "bg-status-attention-subtle text-status-attention",
         critical: "bg-status-critical-subtle text-status-critical",
         info: "bg-status-info-subtle text-status-info",
+        // Blue, for work actively moving: `info` is this system's violet.
+        accent: "bg-status-accent-subtle text-status-accent",
+        // Teal and cyan extend the cool range for a scale with more than two in-flight steps.
+        teal: "bg-status-teal-subtle text-status-teal",
+        cyan: "bg-status-cyan-subtle text-status-cyan",
         neutral: "bg-status-neutral-subtle text-status-neutral",
       },
       size: {
@@ -30,6 +35,18 @@ const statusBadgeVariants = cva(
 );
 
 export type StatusTone = NonNullable<VariantProps<typeof statusBadgeVariants>["tone"]>;
+
+/** A tone as foreground colour, for a mark that carries its state by shape rather than a badge. */
+export const statusToneText: Record<StatusTone, string> = {
+  positive: "text-status-positive",
+  attention: "text-status-attention",
+  critical: "text-status-critical",
+  info: "text-status-info",
+  accent: "text-status-accent",
+  teal: "text-status-teal",
+  cyan: "text-status-cyan",
+  neutral: "text-status-neutral",
+};
 
 export type StatusPresentation = {
   tone: StatusTone;

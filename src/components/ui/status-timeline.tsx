@@ -1,19 +1,11 @@
 import { Fragment } from "react";
 import { X } from "lucide-react";
 
-import type { StatusTone } from "@/components/ui/status-badge";
+import { statusToneText as TONE_TEXT } from "@/components/ui/status-badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatTimestamp } from "@/lib/dates";
 import type { TimelineStep } from "@/lib/status-timeline";
 import { cn } from "@/lib/utils";
-
-const TONE_TEXT: Record<StatusTone, string> = {
-  positive: "text-status-positive",
-  attention: "text-status-attention",
-  critical: "text-status-critical",
-  info: "text-status-info",
-  neutral: "text-status-neutral",
-};
 
 /**
  * Shape carries the state, so the timeline never relies on colour: done is filled, the current

@@ -23,6 +23,11 @@ export function workspaceForSave(workspace: Workspace) {
         ...event, projectId: projectId(event.projectId),
       })),
     }),
+    ...(workspace.modules !== undefined && {
+      modules: workspace.modules.map((module) => ({
+        ...module, projectId: projectId(module.projectId),
+      })),
+    }),
     projects,
     issues: workspace.issues.map((issue) => ({
       ...issue,

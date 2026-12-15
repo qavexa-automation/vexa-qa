@@ -61,6 +61,24 @@
   --color-status-neutral: var(--status-neutral);
   --color-status-info-subtle: var(--status-info-subtle);
   --color-status-info: var(--status-info);
+  --color-status-accent-subtle: var(--status-accent-subtle);
+  --color-status-accent: var(--status-accent);
+  --color-status-teal-subtle: var(--status-teal-subtle);
+  --color-status-teal: var(--status-teal);
+  --color-status-cyan-subtle: var(--status-cyan-subtle);
+  --color-status-cyan: var(--status-cyan);
+  /*
+    Stat-card icon motion. Each one idles slowly and only moves transform or opacity, so a
+    dashboard somebody keeps open all day reads as alive rather than busy. Every keyframe
+    starts and ends at rest, which matters because the reduced-motion rule below collapses an
+    animation to its final frame: an icon must settle upright, never mid-tilt.
+  */
+  --animate-stat-float: stat-float 5s ease-in-out infinite;
+  --animate-stat-pulse: stat-pulse 3.5s ease-in-out infinite;
+  --animate-stat-rock: stat-rock 4s ease-in-out infinite;
+  --animate-stat-spin: stat-spin 7s linear infinite;
+  --animate-stat-lift: stat-lift 4.5s ease-in-out infinite;
+  --animate-stat-drive: stat-drive 5s ease-in-out infinite;
   --color-status-critical-subtle: var(--status-critical-subtle);
   --color-status-critical: var(--status-critical);
   --color-status-attention-subtle: var(--status-attention-subtle);
@@ -139,6 +157,12 @@
   --status-critical-subtle: #fef3f2;
   --status-info: #6941c6;
   --status-info-subtle: #f4f3ff;
+  --status-accent: #175cd3;
+  --status-accent-subtle: #eff8ff;
+  --status-teal: #107569;
+  --status-teal-subtle: #f0fdf9;
+  --status-cyan: #0e7090;
+  --status-cyan-subtle: #ecfdff;
   --status-neutral: #52525b;
   --status-neutral-subtle: #f4f4f5;
 
@@ -279,6 +303,12 @@
   --status-critical-subtle: #2a1514;
   --status-info: #b39df5;
   --status-info-subtle: #1e1a33;
+  --status-accent: #84b7f5;
+  --status-accent-subtle: #141f2e;
+  --status-teal: #5fcfbf;
+  --status-teal-subtle: #112624;
+  --status-cyan: #6cc5e0;
+  --status-cyan-subtle: #102329;
   --status-neutral: #a1a1aa;
   --status-neutral-subtle: #1f2226;
 
@@ -446,6 +476,67 @@
       color-mix(in oklch, var(--color-foreground) 20%, transparent) 72%,
       transparent 100%
     );
+  }
+}
+
+/* Idle motion for stat-card icons; see the --animate-stat-* tokens above. */
+@keyframes stat-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes stat-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes stat-rock {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes stat-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes stat-lift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(1px, -3px);
+  }
+}
+@keyframes stat-drive {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
   }
 }
 

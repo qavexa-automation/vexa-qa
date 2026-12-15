@@ -47,6 +47,30 @@ describe("Creating records in another workspace's project", () => {
     expect(next.activity[0].text).toBe("VXA-1 created: Fix login");
   });
 
+  it("adds a module to the workspace that owns its project, newest first", () => {
+    const module = {
+      id: "m-new",
+      projectId: "p-keren",
+      projectName: "VEOne",
+      name: "Sales Order",
+      description: "",
+      tester: "QA - Jessica",
+      testingStartDate: null,
+      testingCompletedDate: null,
+      qaStatus: "In Progress" as const,
+      deploymentStatus: "Testing Stage" as const,
+      targetDeploymentDate: null,
+      actualDeploymentDate: null,
+      remarks: "",
+    };
+
+    const next = withNewRecord(team(), { kind: "module", record: module });
+
+    expect(next.modules).toEqual([module]);
+    // A module can only link to a project in its own workspace, so it has to land here.
+    expect(next.modules?.[0].projectId).toBe("p-keren");
+  });
+
   it("saves on top of the latest copy and retries after a conflict", async () => {
     const latest = { ...team(), sprintGoal: "Teammate's change" };
     const backend = {

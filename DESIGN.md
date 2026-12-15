@@ -99,7 +99,16 @@ The product has many statuses and they must not each invent a color. Status toke
 | Attention | `--status-attention` / `--status-attention-subtle` |
 | Critical | `--status-critical` / `--status-critical-subtle` |
 | Info | `--status-info` / `--status-info-subtle` |
+| Accent | `--status-accent` / `--status-accent-subtle` |
+| Teal | `--status-teal` / `--status-teal-subtle` |
+| Cyan | `--status-cyan` / `--status-cyan-subtle` |
 | Neutral | `--status-neutral` / `--status-neutral-subtle` |
+
+Info is violet, accent is blue, and teal and cyan sit between them. A scale with one cool step uses
+info. Reach for accent when a scale needs a second cool tone for work that is actively moving, and
+for teal and cyan only when a scale has more than two steps in flight — the Module Tracker's
+deployment stages run blue, teal, violet, cyan, amber, green, with red for a module on hold. Four
+cool tones in one scale is the limit; past that, the label is doing the work, not the colour.
 
 The positive tone shares the brand hue on purpose. In this product green means available, paid, and
 active, and nothing else competes for that meaning.
@@ -460,6 +469,11 @@ reachable with a thumb.
   lightest region of the actual image, not a representative one.
 - Motion must explain hierarchy, feedback, or state change. Respect `prefers-reduced-motion` and
   animate only transform and opacity when possible.
+- Idle motion is the one exception, and it is rationed: the `animate-stat-*` utilities give a
+  stat-card icon a slow drift, pulse, rock, spin, lift, or drive so a dashboard left open reads as
+  alive. Pass one through `StatCard`'s `iconClassName`. Each keyframe starts and ends at rest,
+  because the reduced-motion rule collapses an animation to its final frame and an icon must settle
+  upright. Never put idle motion on text, a control, or anything a person is trying to read.
 - Verify the primary keyboard path and both themes after meaningful UI changes.
 
 ## Design review checklist
