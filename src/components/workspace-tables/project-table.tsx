@@ -5,16 +5,13 @@ import { createColumnHelper } from "@tanstack/react-table";
 import { Pencil, Trash2 } from "lucide-react";
 
 import { DataTable } from "@/components/data-table/data-table";
-import { filterOptions, filterText, optionsFilter, textFilter } from "@/components/data-table/column-filter";
-import { sortByRank } from "@/components/data-table/sort-by-rank";
-import { InlineStatusSelect } from "@/components/forms/inline-status-select";
+import { filterText, textFilter } from "@/components/data-table/column-filter";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import type { DataTableFeatures } from "@/components/data-table/data-table-features";
 import { editDeleteActions, RowActions } from "@/components/data-table/row-actions";
 import { useClientTable } from "@/components/data-table/use-client-table";
 import { PersonCell, RecordTile, TextCell } from "@/components/workspace-tables/cells";
-import { getDepartmentSection, PROJECT_STATUSES, type Project } from "@/lib/model";
-import { projectStatusRank, projectStatusTone } from "@/lib/status-tones";
+import { getDepartmentSection, type Project } from "@/lib/model";
 
 const columnHelper = createColumnHelper<DataTableFeatures, Project>();
 
@@ -22,12 +19,10 @@ export function ProjectTable({
   projects,
   onEdit,
   onDelete,
-  onUpdate,
 }: {
   projects: Project[];
   onEdit: (project: Project) => void;
   onDelete: (project: Project) => void;
-  onUpdate: (project: Project) => void;
 }) {
   const columns = useMemo(
     () =>
@@ -59,22 +54,6 @@ export function ProjectTable({
           header: ({ column }) => <DataTableColumnHeader column={column} title="Developer" />,
           cell: ({ row }) => <PersonCell name={row.original.developer} />,
         }),
-        columnHelper.accessor((project) => project.status ?? "Not Started", {
-          id: "status",
-          filterFn: filterOptions,
-          meta: { filter: optionsFilter("Status", PROJECT_STATUSES) },
-          sortFn: sortByRank(projectStatusRank),
-          header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
-          cell: ({ row, getValue }) => (
-            <InlineStatusSelect
-              label={`Status for project ${row.original.name}`}
-              value={getValue()}
-              options={PROJECT_STATUSES}
-              tone={projectStatusTone}
-              onChange={(status) => onUpdate({ ...row.original, status })}
-            />
-          ),
-        }),
         columnHelper.display({
           id: "actions",
           enableHiding: false,
@@ -97,7 +76,7 @@ export function ProjectTable({
           ),
         }),
       ]),
-    [onEdit, onDelete, onUpdate],
+    [onEdit, onDelete],
   );
   const table = useClientTable({
     storageKey: "projects",
@@ -128,16 +107,6 @@ export function ProjectTable({
             { label: "Developer", value: project.developer || "—" },
           ]}
           title={project.name}
-          subtitle={
-            <InlineStatusSelect
-              label={`Status for project ${project.name}`}
-              className="font-sans"
-              value={project.status ?? "Not Started"}
-              options={PROJECT_STATUSES}
-              tone={projectStatusTone}
-              onChange={(status) => onUpdate({ ...project, status })}
-            />
-          }
         />
       )}
       table={table}

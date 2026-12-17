@@ -9,7 +9,6 @@ import {
 import {
   DEPLOYMENT_STATUSES,
   PRIORITIES,
-  PROJECT_STATUSES,
   STATUSES,
   TEST_STATUSES,
   type Deployment,
@@ -98,7 +97,6 @@ export const testStatusTone = (status: TestCase["status"]) => testTones[status];
 export const deploymentStatusTone = (status: Deployment["status"]) => deploymentTones[status];
 export const activityStatusTone = (status: CalendarEvent["status"]) => activityTones[status];
 export const projectStatusTone = (status: ProjectStatus) => projectTones[status];
-export const projectStatusRank = (status: ProjectStatus) => PROJECT_STATUSES.indexOf(status);
 
 // Workflow order for sorting: Critical first, Backlog before Completed, and so on.
 export const priorityRank = (priority: Priority) => PRIORITIES.indexOf(priority);

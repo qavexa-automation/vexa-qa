@@ -12,7 +12,6 @@ import {
   DEPLOYMENT_ENVIRONMENTS,
   DEPLOYMENT_STATUSES,
   PRIORITIES,
-  PROJECT_STATUSES,
   STATUSES,
   TEST_STATUSES,
   TYPES,
@@ -98,13 +97,11 @@ export function createRecordEdit(
           name: record.name,
           department: getDepartmentSection(record),
           developer: record.developer,
-          status: record.status ?? "Not Started",
         },
         fields: [
           text("name", "Project name"),
           text("department", "Department / Section"),
           text("developer", "Developer"),
-          choice("status", "Status", PROJECT_STATUSES),
         ],
         apply: (values) => {
           const change = z
@@ -112,19 +109,17 @@ export function createRecordEdit(
               name: required("a project name"),
               department: required("a department or section"),
               developer: required("a developer"),
-              status: z.enum(PROJECT_STATUSES),
             })
             .parse(values);
           const departmentChanged = values.department !== getDepartmentSection(record);
           return updateProjects(
             workspace,
             replace(projects, {
+              // The stored status is carried through untouched; nothing edits it any more.
               ...record,
               ...change,
               department: departmentChanged ? change.department : record.department,
               section: departmentChanged ? undefined : record.section,
-              status:
-                values.status === (record.status ?? "Not Started") ? record.status : change.status,
             }),
           );
         },

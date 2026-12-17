@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, FolderKanban, Plus, X } from "lucide-react";
-import { getDepartmentSection, PROJECT_STATUSES, type Project } from "@/lib/model";
-import { OptionCombobox } from "@/components/forms/option-combobox";
+import { getDepartmentSection, type Project } from "@/lib/model";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -11,13 +10,12 @@ import { Input } from "@/components/ui/input";
 import { EmptyState, Panel } from "@/components/app-shell/panel";
 import { ProjectTable } from "@/components/workspace-tables/project-table";
 
-type ProjectDetails = Required<Omit<Project, "id" | "section">>;
-const statusOptions = PROJECT_STATUSES.map((status) => ({ value: status, label: status }));
+// A project carries no status here. One already stored stays on the record, untouched.
+type ProjectDetails = Required<Omit<Project, "id" | "section" | "status">>;
 const blankProject = (): ProjectDetails => ({
   name: "",
   department: "",
   developer: "",
-  status: "Not Started",
 });
 
 export default function ProjectMaintenance({
@@ -53,7 +51,7 @@ export default function ProjectMaintenance({
   }, [editorOpen, editingId]);
   const query = search.trim().toLowerCase();
   const filtered = projects.filter((project) =>
-    [project.name, getDepartmentSection(project), project.developer, project.status ?? "Not Started"].some((value) =>
+    [project.name, getDepartmentSection(project), project.developer].some((value) =>
       value.toLowerCase().includes(query),
     ),
   );
@@ -77,13 +75,18 @@ export default function ProjectMaintenance({
       name: details.name.trim(),
       department: details.department.trim(),
       developer: details.developer.trim(),
-      status: details.status,
     };
     if (Object.values(values).some((value) => !value)) {
       setError("Enter a project name, department/section, and developer.");
       return;
     }
-    const project: Project = { id: editingId ?? crypto.randomUUID(), ...values };
+    // An edit keeps whatever status the record already holds; the form no longer sets one.
+    const edited = editingId ? projects.find((entry) => entry.id === editingId) : undefined;
+    const project: Project = {
+      id: editingId ?? crypto.randomUUID(),
+      ...values,
+      ...(edited?.status ? { status: edited.status } : {}),
+    };
     onChange(
       editingId
         ? projects.map((entry) => (entry.id === editingId ? project : entry))
@@ -134,17 +137,6 @@ export default function ProjectMaintenance({
             }
           />
         </Field>
-        <OptionCombobox
-          id="project-status"
-          label="Status"
-          options={statusOptions}
-          value={details.status}
-          placeholder="Select project status"
-          onChange={(status) => {
-            const selected = PROJECT_STATUSES.find((option) => option === status);
-            if (selected) setDetails((value) => ({ ...value, status: selected }));
-          }}
-        />
       </FieldGroup>
       {error && <FieldError>{error}</FieldError>}
       <div className="flex flex-wrap gap-2">
@@ -236,19 +228,11 @@ export default function ProjectMaintenance({
                   name: project.name,
                   department: getDepartmentSection(project),
                   developer: project.developer,
-                  status: project.status ?? "Not Started",
                 });
                 setDeletingId(null);
                 setError("");
               }}
               onDelete={(project) => setDeletingId(project.id)}
-              onUpdate={(project) => {
-                onChange(projects.map((entry) => entry.id === project.id ? project : entry));
-                if (editingId === project.id) {
-                  setDetails((value) => ({ ...value, status: project.status ?? "Not Started" }));
-                }
-                onNotice("Project status updated");
-              }}
             />
           </div>
         ) : (
@@ -258,7 +242,7 @@ export default function ProjectMaintenance({
             description={
               <>
                 {query
-                  ? "Search by project name, department/section, developer, or status."
+                  ? "Search by project name, department/section, or developer."
                   : "Choose Add project to record your first project."}
               </>
             }

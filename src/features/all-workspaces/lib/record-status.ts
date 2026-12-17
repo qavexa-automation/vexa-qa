@@ -33,8 +33,14 @@ export const recordStatuses = {
   Activity: choices(ACTIVITY_STATUSES, activityStatusTone),
 } satisfies Record<RecordType, { options: readonly string[]; tone: (value: string) => StatusTone }>;
 
+/**
+ * Project Maintenance does not track a project status, so a project shows and changes none. The
+ * stored value is left alone: it is simply not part of the product's surface any more.
+ */
+export const tracksStatus = (type: RecordType) => type !== "Project";
+
 export function canChangeRecordStatus(source: WorkspaceSource, record: WorkspaceRecord) {
-  return source.owner === record.owner && source.role !== "developer";
+  return tracksStatus(record.type) && source.owner === record.owner && source.role !== "developer";
 }
 
 export function changeRecordStatus(

@@ -5,7 +5,6 @@ import {
   deploymentStatusTone,
   priorityRank,
   priorityTone,
-  projectStatusRank,
   projectStatusTone,
   statusRank,
   statusTone,
@@ -32,6 +31,5 @@ describe("status tones", () => {
     expect(priorityRank("Critical")).toBeLessThan(priorityRank("Low"));
     expect(statusRank("Backlog")).toBeLessThan(statusRank("Completed"));
     expect(deploymentStatusRank("Planned")).toBeLessThan(deploymentStatusRank("Deployed"));
-    expect(projectStatusRank("Not Started")).toBeLessThan(projectStatusRank("Deployed"));
   });
 });

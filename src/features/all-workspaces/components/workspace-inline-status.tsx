@@ -5,7 +5,12 @@ import { InlineStatusSelect } from "@/components/forms/inline-status-select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { supabase } from "@/lib/supabase";
 
-import { canChangeRecordStatus, changeRecordStatus, recordStatuses } from "../lib/record-status";
+import {
+  canChangeRecordStatus,
+  changeRecordStatus,
+  recordStatuses,
+  tracksStatus,
+} from "../lib/record-status";
 import { saveRecordEdit } from "../lib/save-record-edit";
 import type { WorkspaceRecord } from "../lib/workspace-records";
 import { WorkspaceRecordsContext } from "./workspace-record-context";
@@ -35,6 +40,8 @@ export function WorkspaceInlineStatus({ record }: { record: WorkspaceRecord }) {
     }
   }
 
+  // A record type the product tracks no status for reads as a blank, not as an empty badge.
+  if (!tracksStatus(record.type)) return <span className="text-muted-foreground">—</span>;
   if (!client || !source || !canChangeRecordStatus(source, record))
     return <StatusBadge {...record.status} />;
 

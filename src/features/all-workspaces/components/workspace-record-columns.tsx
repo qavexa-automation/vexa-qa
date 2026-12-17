@@ -105,7 +105,8 @@ export function workspaceRecordColumns(recordType?: RecordType) {
         cell: ({ getValue }) => <TextCell value={getValue()} />,
       }),
     ),
-    ...(recordType === "Test case" ? [] : [statusColumn]),
+    // A test case lists its status among the details below; a project has none to list.
+    ...(recordType === "Test case" || recordType === "Project" ? [] : [statusColumn]),
     ...(recordType
       ? detailNames[recordType].map((detail) => {
           if (detail === "Status") return statusColumn;
