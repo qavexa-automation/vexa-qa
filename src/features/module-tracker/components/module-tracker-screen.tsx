@@ -17,6 +17,7 @@ import {
   moduleTestCases,
   type ModuleProgress,
 } from "../lib/module-progress";
+import { moduleSources } from "../lib/module-sources";
 import { deploymentMonth, deploymentMonthValue, moduleSummary } from "../lib/module-summary";
 import { moduleBlockers, withStatusHistory } from "../lib/module-workflow";
 import { MODULE_DEPLOYMENT_STATUSES, MODULE_QA_STATUSES, type Module } from "../types/module";
@@ -27,8 +28,8 @@ import { ModuleTable } from "./module-table";
 
 /**
  * Another workspace the user owns or edits. Its projects are offered here, because Project
- * Maintenance lists them too, and its modules are shown so a module saved there does not
- * disappear. They are read-only from here: a module is changed in its own workspace.
+ * Maintenance lists them too, and its modules are listed and edited here as well: the save goes
+ * to the workspace that holds the record, so two QAs work from one list.
  */
 export type ModuleWorkspace = {
   owner: string;
@@ -71,6 +72,8 @@ export function ModuleTrackerScreen({
   onFiltersChange,
   onChange,
   onCreateElsewhere,
+  onSaveElsewhere,
+  onDeleteElsewhere,
   onNotice,
   onManageProjects,
   qaName = "",
@@ -91,6 +94,10 @@ export function ModuleTrackerScreen({
   onChange: (modules: Module[]) => void;
   /** Saves a new module into the workspace that owns its project. */
   onCreateElsewhere?: (module: Module, owner: string) => void;
+  /** Saves a change to a module held in another workspace, where that record lives. */
+  onSaveElsewhere?: (module: Module, owner: string) => void;
+  /** Deletes a module held in another workspace. */
+  onDeleteElsewhere?: (module: Module, owner: string) => void;
   onNotice: (message: string) => void;
   onManageProjects: () => void;
   /** The signed-in QA, recorded against every status change. */
@@ -115,18 +122,22 @@ export function ModuleTrackerScreen({
     }),
     [workspaceLabel, readOnly, modules, projects, tests, modifications],
   );
+  // Every workspace offered here is one the QA owns or edits, so its modules are editable too;
+  // the caller routes the save to that workspace.
   const all: Source[] = useMemo(
-    () => [here, ...sources.map((source) => ({ ...source, canEdit: false }))],
-    [here, sources],
+    () => [
+      here,
+      ...sources.map((source) => ({
+        ...source,
+        canEdit: !readOnly && !!onSaveElsewhere,
+      })),
+    ],
+    [here, sources, readOnly, onSaveElsewhere],
   );
   const combined = sources.length > 0;
 
   /** Which workspace each module is stored in, so progress is read from that workspace. */
-  const owners = useMemo(() => {
-    const map = new Map<string, Source>();
-    for (const source of all) for (const module of source.modules) map.set(module.id, source);
-    return map;
-  }, [all]);
+  const owners = useMemo(() => moduleSources(all), [all]);
   const rows = useMemo(() => all.flatMap((source) => source.modules), [all]);
 
   const progressCache = useMemo(() => {
@@ -206,9 +217,16 @@ export function ModuleTrackerScreen({
   const hasFilters = !!search.trim() || Object.values(filters).some(Boolean);
 
   function save(next: Module) {
-    const previous = modules.find((module) => module.id === next.id);
+    const source = owners.get(next.id);
+    const previous = source?.modules.find((module) => module.id === next.id);
     const stamped = withStatusHistory(next, previous, qaName);
-    if (previous) {
+    if (previous && source) {
+      // A module is saved in the workspace that holds it, so a teammate's record is changed
+      // there rather than copied into this one. That save reports its own result.
+      if (source !== here) {
+        onSaveElsewhere?.(stamped, source.owner);
+        return;
+      }
       onChange(modules.map((module) => (module.id === next.id ? stamped : module)));
       onNotice("Module updated");
       return;
@@ -235,12 +253,30 @@ export function ModuleTrackerScreen({
   }
 
   function remove(module: Module) {
-    onChange(modules.filter((entry) => entry.id !== module.id));
+    const source = owners.get(module.id) ?? here;
     setDeleting(null);
+    if (source !== here) {
+      onDeleteElsewhere?.(module, source.owner);
+      return;
+    }
+    onChange(modules.filter((entry) => entry.id !== module.id));
     onNotice("Module deleted");
   }
 
   const viewingSource = viewing ? (owners.get(viewing.id) ?? here) : here;
+  const editingSource = editing ? (owners.get(editing.id) ?? here) : here;
+  // A module can only link to a project in its own workspace, so an edit chooses from that
+  // workspace's projects. Only a new module picks from every project the QA can reach.
+  const editingProjects: ProjectChoice[] = useMemo(
+    () =>
+      editing
+        ? editingSource.projects.map((project) => ({
+            ...project,
+            workspaceLabel: editingSource.label,
+          }))
+        : projectChoices,
+    [editing, editingSource, projectChoices],
+  );
 
   return (
     <section aria-label="Module Tracker" className="space-y-4">
@@ -368,9 +404,13 @@ export function ModuleTrackerScreen({
           }}
           onSave={save}
           progressFor={progressForEntry}
-          projects={projectChoices}
+          projects={editingProjects}
           workspaceLabel={
-            combined && !editing ? "saved to the selected project’s workspace" : workspaceLabel
+            editing
+              ? editingSource.label
+              : combined
+                ? "saved to the selected project’s workspace"
+                : workspaceLabel
           }
         />
       )}

@@ -8,6 +8,7 @@ import {
   moduleTestCases,
   progressOf,
 } from "./module-progress";
+import { moduleSources } from "./module-sources";
 import { deploymentMonth, deploymentMonthValue, moduleSummary } from "./module-summary";
 import {
   deploymentBlockers,
@@ -217,6 +218,30 @@ describe("recording who changed a module", () => {
     expect(saved.history).toHaveLength(2);
     expect(saved.history?.[1].id).toBe("e1");
     expect(saved.signedOffBy).toBe("QA - Keren");
+  });
+});
+
+describe("modules listed from several workspaces", () => {
+  it("resolves each module to the workspace that holds it", () => {
+    const here = { owner: "", label: "QA-JESSICA", modules: [module({ id: "a" })] };
+    const shared = {
+      owner: "keren",
+      label: "QA-KEREN",
+      modules: [module({ id: "b" }), module({ id: "c" })],
+    };
+
+    const owners = moduleSources([here, shared]);
+
+    // An edit is saved where the record lives, so a teammate's module is never copied here.
+    expect(owners.get("a")).toBe(here);
+    expect(owners.get("b")).toBe(shared);
+    expect(owners.get("c")).toBe(shared);
+    // A module being created belongs to no workspace yet.
+    expect(owners.get("new")).toBeUndefined();
+  });
+
+  it("has no owner to find when only the open workspace is listed", () => {
+    expect(moduleSources([{ owner: "", modules: [] }]).size).toBe(0);
   });
 });
 

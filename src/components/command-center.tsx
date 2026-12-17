@@ -132,6 +132,7 @@ import {
   workspaceRecordTypeForView,
   commitNewRecord,
   projectSource,
+  saveRecordEdit,
   useProjectSources,
   workspaceRecordBackend,
   type NewRecord,
@@ -140,6 +141,7 @@ import { removeAttachments, useRecordAttachments } from "@/features/attachments"
 import {
   ModuleTrackerScreen,
   emptyModuleFilters,
+  type Module,
   type ModuleFilters,
 } from "@/features/module-tracker";
 
@@ -460,6 +462,34 @@ export default function CommandCenter() {
     } catch (error) {
       notify(error instanceof Error ? error.message : `Couldn’t save to ${target.label}. Try again.`);
       return "failed";
+    } finally {
+      creatingElsewhere.current = false;
+    }
+  }
+  /**
+   * Saves a change to a module held in another workspace, into that workspace. Every workspace
+   * offered here is one this QA owns or edits, and the save merges onto its latest copy, so two
+   * QAs can work the same combined list without overwriting each other.
+   */
+  async function saveModuleInItsWorkspace(module: Module, owner: string, deleted = false) {
+    const target = projectSources.sources.find((source) => source.owner === owner);
+    if (!target || !supabase || !user || creatingElsewhere.current) return;
+    creatingElsewhere.current = true;
+    const stored = target.workspace.modules ?? [];
+    try {
+      await saveRecordEdit(supabase, user.id, target, {
+        ...target.workspace,
+        modules: deleted
+          ? stored.filter((entry) => entry.id !== module.id)
+          : stored.map((entry) => (entry.id === module.id ? module : entry)),
+      });
+      notify(deleted ? `Module deleted in ${target.label}` : `Module updated in ${target.label}`);
+      setRefreshSignal((value) => value + 1);
+      void projectSources.reload();
+    } catch (error) {
+      notify(
+        error instanceof Error ? error.message : `Couldn’t save to ${target.label}. Try again.`,
+      );
     } finally {
       creatingElsewhere.current = false;
     }
@@ -1258,6 +1288,10 @@ export default function CommandCenter() {
                     },
                   );
                 }}
+                onDeleteElsewhere={(module, owner) =>
+                  void saveModuleInItsWorkspace(module, owner, true)
+                }
+                onSaveElsewhere={(module, owner) => void saveModuleInItsWorkspace(module, owner)}
                 sources={
                   moduleTrackerCombined
                     ? projectSources.sources.map((source) => ({
